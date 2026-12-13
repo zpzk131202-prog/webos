@@ -1,0 +1,25 @@
+name: Build WebOS ISO
+on:
+  workflow_dispatch:
+  push:
+    paths: [webos.zip, .github/workflows/build-iso.yml]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:bookworm
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: apt-get update && apt-get install -y live-build unzip ca-certificates
+      - name: Build
+        run: |
+          unzip -o webos.zip -d webos
+          cd webos
+          chmod +x auto/config build.sh config/includes.chroot/usr/local/bin/webos-session
+          ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webos-iso
+          path: webos/build/webos-amd64.iso
